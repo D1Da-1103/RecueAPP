@@ -80,6 +80,34 @@ export async function getMyCards(): Promise<PartnerCard[]> {
   );
 }
 
+export type PaymentOrder = {
+  id: string;
+  card_id: string;
+  code: string;
+  amount: number;
+  status: "PENDING" | "PAID";
+  new_expired_at: string | null;
+};
+
+/** Đơn thanh toán cùng thẻ của đơn, hoặc null nếu không thuộc người đang đăng nhập. */
+export async function getMyOrder(
+  id: string,
+): Promise<{ order: PaymentOrder; card: PartnerCard } | null> {
+  await requireUser();
+  if (!isCardId(id)) return null;
+  const supabase = await createClient();
+  const [order] = check(
+    await supabase
+      .from("payment_orders")
+      .select("id,card_id,code,amount,status,new_expired_at")
+      .eq("id", id)
+      .returns<PaymentOrder[]>(),
+  );
+  if (!order) return null;
+  const card = (await getMyCards()).find((item) => item.id === order.card_id);
+  return card ? { order, card } : null;
+}
+
 export async function getMyCard(id: string) {
   await requireUser();
   if (!isCardId(id)) return null;

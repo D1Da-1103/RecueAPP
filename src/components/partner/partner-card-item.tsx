@@ -4,6 +4,7 @@ import { SECONDARY_BUTTON } from "@/components/ui/form";
 import type { PartnerCard } from "@/lib/data/partner";
 import { formatDate, formatPhone } from "@/lib/format";
 import { type CardState, cardState } from "@/lib/partner/card-state";
+import { PayButton } from "./pay-button";
 
 const STATE_LABEL: Record<CardState, { text: string; className: string }> = {
   ACTIVE: { text: "Đang hiển thị", className: "bg-green-100 text-green-900" },
@@ -44,7 +45,13 @@ export function PartnerCardItem({
           </dd>
         </div>
       </dl>
-      <div className="mt-3 flex gap-2">
+      {/* Thẻ bị khóa vẫn ẩn dù có trả tiền, nên không mời gia hạn. */}
+      {state !== "SUSPENDED" && (
+        <div className="mt-3">
+          <PayButton cardId={card.id} cardName={card.name} renew={state !== "DRAFT"} />
+        </div>
+      )}
+      <div className="mt-2 flex gap-2">
         <Link
           href={`/doi-tac/the/${card.id}`}
           aria-label={`Sửa thẻ ${card.name}`}

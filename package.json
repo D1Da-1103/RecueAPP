@@ -9,7 +9,8 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "build:areas": "node scripts/build-areas.mjs"
+    "build:areas": "node scripts/build-areas.mjs",
+    "sepay:simulate": "node --env-file=.env.local scripts/simulate-sepay.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

@@ -63,7 +63,7 @@ Next.js (App Router, TypeScript), Tailwind CSS, Supabase (Postgres, Auth, Storag
 - Bảng mới trong `public`: phải bật RLS, thu hồi quyền mặc định của `anon`/`authenticated` và cấp lại đúng phần cần; hàm mới phải `revoke execute ... from public, anon, authenticated`. Test trong `tests/db/permissions.test.ts` kiểm tra điều này.
 - Phường phục vụ của thẻ phải thuộc cùng tỉnh với thẻ (khóa ngoại ghép).
 - Khu vực: `supabase/seed/03_areas.sql` do `npm run build:areas` sinh ra, không sửa tay. Nguồn, đối chiếu và cách cập nhật ở `supabase/seed/AREAS_SOURCES.md`.
-- Tìm khu vực qua RPC `search_areas(p_query, p_limit)`; `kind` là `PROVINCE`, `WARD` hoặc `OLD_DISTRICT` (mỗi dòng một phường hiện hành, gom nhóm theo `old_district_name`). Khách chỉ gọi được 3 hàm: `search_areas`, `search_cards`, `get_public_card`. Đối tác thêm `save_card`.
+- Tìm khu vực qua RPC `search_areas(p_query, p_limit)`; `kind` là `PROVINCE`, `WARD` hoặc `OLD_DISTRICT` (mỗi dòng một phường hiện hành, gom nhóm theo `old_district_name`). Khách chỉ gọi được 3 hàm: `search_areas`, `search_cards`, `get_public_card`. Đối tác thêm `save_card`, `create_payment_order`.
 - Migration đã áp lên Supabase thì không sửa lại, chỉ thêm file mới.
 - PGlite khóa ở bản 0.3.x vì chạy Postgres 17 như Supabase; không nâng cấp tùy tiện.
 
@@ -93,6 +93,14 @@ Nguồn: https://developer.sepay.vn/vi/sepay-webhooks/xac-thuc và https://devel
 - Mã thanh toán: tiền tố `CHGT` + đúng 10 ký tự, loại "Số và chữ". Phải khai báo giống vậy trong SePay (Công ty > Cấu hình chung > Cấu trúc mã thanh toán), nếu không trường `code` sẽ trống.
 - `id` không đổi khi gửi lại. Nút "Gửi thử" gửi `id = 0`: phải bỏ qua.
 - Thành công: HTTP 200/201 kèm `{"success": true}` trong 30 giây. Lỗi DB phải trả 5xx để SePay gửi lại (cần bật "Tự động gửi lại khi server trả lỗi").
+
+## Thanh toán
+
+- Luồng: nút "Đăng tin"/"Gia hạn" -> RPC `create_payment_order` (dùng lại đơn đang chờ của thẻ) -> `/doi-tac/thanh-toan/[id]` hiện VietQR và tự hỏi lại server mỗi 5 giây -> webhook `/api/webhooks/sepay` gọi `process_sepay_transaction`.
+- Trình duyệt chỉ đọc trạng thái đơn, không có đường nào để tự báo đã trả tiền.
+- Giá thật là giá trị mặc định của `payment_orders.amount`; `src/lib/payment/renewal.ts` chỉ để hiển thị, test bảo đảm hai nơi khớp nhau.
+- Webhook: 401 sai chữ ký, 400 dữ liệu hỏng, 500 lỗi CSDL; còn lại 200 kể cả khi tiền không khớp hoặc gửi trùng.
+- Thử trên máy: `npm run sepay:simulate -- <mã CHGT> [số tiền] [id]` khi đang chạy `npm run dev`.
 
 ## Cách làm việc
 

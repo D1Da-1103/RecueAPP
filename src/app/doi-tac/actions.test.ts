@@ -23,7 +23,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-import { addCardImage, changePassword, removeCardImage, saveCard, updateProfile } from "./actions";
+import { addCardImage, changePassword, removeCardImage, saveCard, startPayment, updateProfile } from "./actions";
 
 const cardId = "00000000-0000-4000-8000-000000000001";
 const form = () => {
@@ -52,6 +52,7 @@ test("mọi action đều đòi đăng nhập", async () => {
     () => saveCard(null, IDLE, form()),
     () => addCardImage(cardId, "a"),
     () => removeCardImage(cardId),
+    () => startPayment(cardId),
   ];
   for (const call of calls) await expect(call()).rejects.toThrow("/dang-nhap");
   expect(mocks.rpc).not.toHaveBeenCalled();
@@ -85,4 +86,18 @@ test("lỗi CSDL được đổi thành câu dễ hiểu, không lộ chi tiết
     expect((await saveCard(cardId, IDLE, form())).message).toMatch(expected);
   }
   spy.mockRestore();
+});
+
+test("đăng tin: chuyển sang trang thanh toán của đơn, báo lỗi rõ khi không tạo được", async () => {
+  const orderId = "00000000-0000-4000-8000-0000000000aa";
+  mocks.rpc.mockResolvedValueOnce({ data: orderId, error: null });
+  await expect(startPayment(cardId)).rejects.toThrow(`/doi-tac/thanh-toan/${orderId}`);
+  expect(mocks.rpc).toHaveBeenLastCalledWith("create_payment_order", { p_card_id: cardId });
+
+  mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: "CARD_NOT_FOUND" } });
+  expect((await startPayment(cardId)).status).toBe("error");
+
+  mocks.rpc.mockClear();
+  expect((await startPayment("x")).status).toBe("error");
+  expect(mocks.rpc).not.toHaveBeenCalled();
 });

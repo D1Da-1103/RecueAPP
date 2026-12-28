@@ -27,7 +27,7 @@ describe("cấu hình chung", () => {
     expect(tables.filter((t) => !t.relrowsecurity)).toEqual([]);
   });
 
-  test("khách chỉ gọi được các hàm đọc công khai, đối tác thêm save_card", async () => {
+  test("khách chỉ gọi được các hàm đọc công khai, đối tác thêm save_card và create_payment_order", async () => {
     const callable = await sql(
       `select p.proname, r.rolname from pg_proc p, pg_roles r
        where p.pronamespace = 'public'::regnamespace
@@ -36,6 +36,7 @@ describe("cấu hình chung", () => {
        order by p.proname, r.rolname`,
     );
     expect(callable).toEqual([
+      { proname: "create_payment_order", rolname: "authenticated" },
       { proname: "get_public_card", rolname: "anon" },
       { proname: "get_public_card", rolname: "authenticated" },
       { proname: "save_card", rolname: "authenticated" },

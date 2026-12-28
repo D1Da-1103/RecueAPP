@@ -95,6 +95,24 @@ function saveCardMessage(error: { code: string; message: string }): string {
   return TRY_AGAIN;
 }
 
+/** Chỉ tạo đơn chờ thanh toán. Thẻ chỉ được kích hoạt khi webhook SePay báo tiền về. */
+export async function startPayment(cardId: string): Promise<FormState> {
+  await requireUser();
+  if (!isCardId(cardId)) return failure("Thẻ không hợp lệ.");
+  const supabase = await createClient();
+  const { data: orderId, error } = await supabase.rpc("create_payment_order", {
+    p_card_id: cardId,
+  });
+  if (error) {
+    if (error.message.includes("CARD_NOT_FOUND")) {
+      return failure("Thẻ đã bị xóa hoặc tài khoản đang bị khóa.");
+    }
+    console.error("create_payment_order", error.code, error.message);
+    return failure("Chưa tạo được đơn thanh toán. Hãy thử lại sau ít phút.");
+  }
+  redirect(`/doi-tac/thanh-toan/${orderId}`);
+}
+
 /** Ghi nhận ảnh mà trình duyệt vừa tải lên Storage. Trả về lỗi, hoặc null nếu xong. */
 export async function addCardImage(cardId: string, path: string): Promise<string | null> {
   await requireUser();
