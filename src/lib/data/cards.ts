@@ -1,10 +1,12 @@
 import "server-only";
 
+import { io } from "next/cache";
 import { cache } from "react";
 import type { CardSearch } from "@/lib/search-url";
 import { createPublicClient } from "@/lib/supabase/public";
 
 // Thẻ không được cache: thẻ hết hạn hoặc bị khóa phải biến mất ngay.
+// io() để Next.js không chạy truy vấn khi dựng trước trang rồi hủy giữa chừng thành lỗi.
 
 type CardBase = {
   id: string;
@@ -44,6 +46,7 @@ export type CardDetail = CardBase & {
 export async function searchCards(
   search: CardSearch & { provinceCode: string },
 ): Promise<CardSummary[]> {
+  await io();
   const { data, error } = await createPublicClient().rpc("search_cards", {
     p_province_code: search.provinceCode,
     p_ward_code: search.wardCode ?? null,
@@ -61,6 +64,7 @@ export const isCardId = (value: unknown): value is string =>
 /** Dùng chung cho metadata và nội dung trang trong cùng một request. */
 export const getPublicCard = cache(async (id: string): Promise<CardDetail | null> => {
   if (!isCardId(id)) return null;
+  await io();
   const { data, error } = await createPublicClient().rpc("get_public_card", { p_card_id: id });
   if (error) throw new Error(`Không tải được thẻ: ${error.message}`);
   return data;

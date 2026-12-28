@@ -1,15 +1,20 @@
 import Link from "next/link";
+import { SiteHeader } from "@/components/ui/site-header";
+import { PARTNER_HOME } from "@/lib/login-url";
 
 export default function PublicLayout({ children }: LayoutProps<"/">) {
   return (
     <>
-      <header className="border-b border-neutral-200">
-        <div className="mx-auto w-full max-w-md px-4">
-          <Link href="/" className="inline-flex min-h-12 items-center font-bold">
-            Cứu hộ giao thông
-          </Link>
-        </div>
-      </header>
+      <SiteHeader>
+        {/* Khách hiếm khi bấm nên không tải trước trang đối tác. */}
+        <Link
+          href={PARTNER_HOME}
+          prefetch={false}
+          className="inline-flex min-h-12 items-center text-sm text-neutral-700"
+        >
+          Dành cho thợ
+        </Link>
+      </SiteHeader>
       {children}
     </>
   );

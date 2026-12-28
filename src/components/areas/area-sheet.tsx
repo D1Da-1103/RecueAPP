@@ -21,13 +21,20 @@ async function fetchJson<T>(url: string, signal: AbortSignal): Promise<T> {
 
 const ROW = "min-h-12 w-full px-4 py-2 text-left active:bg-neutral-100";
 
-/** Chọn khu vực: gõ để tìm, hoặc chọn tỉnh rồi chọn phường/xã. */
+/**
+ * Chọn khu vực: gõ để tìm, hoặc chọn tỉnh rồi chọn phường/xã.
+ * wardRequired: phải chọn tới phường/xã, bấm vào tỉnh thì mở danh sách phường.
+ */
 export function AreaSheet({
   provinces,
+  title = "Bạn đang ở đâu?",
+  wardRequired = false,
   onPick,
   onClose,
 }: {
   provinces: Province[];
+  title?: string;
+  wardRequired?: boolean;
   onPick: (area: SelectedArea) => void;
   onClose: () => void;
 }) {
@@ -86,8 +93,13 @@ export function AreaSheet({
     load<Ward[]>(`/api/areas/wards?tinh=${encodeURIComponent(next.code)}`, setWards);
   }
 
+  function pickProvince(next: Province) {
+    if (wardRequired) openProvince(next);
+    else onPick({ provinceCode: next.code, provinceName: next.name });
+  }
+
   return (
-    <Dialog title="Bạn đang ở đâu?" onClose={onClose}>
+    <Dialog title={title} onClose={onClose}>
       <div className="border-b border-neutral-200 p-4">
         <input
           type="search"
@@ -120,6 +132,7 @@ export function AreaSheet({
           <WardList
             province={province}
             wards={wards}
+            wardRequired={wardRequired}
             onBack={() => {
               controller.current?.abort();
               setProvince(null);
@@ -130,7 +143,16 @@ export function AreaSheet({
         )}
 
         {status !== "error" && !province && query.trim() !== "" && (
-          <MatchList matches={matches} loading={status === "loading"} onPick={onPick} />
+          <MatchList
+            matches={matches}
+            loading={status === "loading"}
+            provinceNote={wardRequired ? "Chọn phường/xã" : "Toàn tỉnh/thành"}
+            onPick={(area) =>
+              area.wardCode
+                ? onPick(area)
+                : pickProvince({ code: area.provinceCode, name: area.provinceName })
+            }
+          />
         )}
 
         {status !== "error" && !province && query.trim() === "" && (
@@ -140,18 +162,20 @@ export function AreaSheet({
                 <button
                   type="button"
                   className={ROW}
-                  onClick={() => onPick({ provinceCode: item.code, provinceName: item.name })}
+                  onClick={() => pickProvince(item)}
                 >
                   {item.name}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => openProvince(item)}
-                  aria-label={`Chọn phường/xã của ${item.name}`}
-                  className="min-h-12 shrink-0 px-4 text-sm font-medium text-red-700"
-                >
-                  Phường/xã
-                </button>
+                {!wardRequired && (
+                  <button
+                    type="button"
+                    onClick={() => openProvince(item)}
+                    aria-label={`Chọn phường/xã của ${item.name}`}
+                    className="min-h-12 shrink-0 px-4 text-sm font-medium text-red-700"
+                  >
+                    Phường/xã
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -164,11 +188,13 @@ export function AreaSheet({
 function WardList({
   province,
   wards,
+  wardRequired,
   onBack,
   onPick,
 }: {
   province: Province;
   wards: Ward[] | null;
+  wardRequired: boolean;
   onBack: () => void;
   onPick: (area: SelectedArea) => void;
 }) {
@@ -178,9 +204,11 @@ function WardList({
       <button type="button" onClick={onBack} className={`${ROW} font-medium text-red-700`}>
         ← Tất cả tỉnh/thành
       </button>
-      <button type="button" onClick={() => onPick(base)} className={`${ROW} font-bold`}>
-        Toàn bộ {province.name}
-      </button>
+      {!wardRequired && (
+        <button type="button" onClick={() => onPick(base)} className={`${ROW} font-bold`}>
+          Toàn bộ {province.name}
+        </button>
+      )}
       {!wards && <p className="px-4 py-3 text-neutral-600">Đang tải...</p>}
       <ul>
         {wards?.map((ward) => (
@@ -202,10 +230,12 @@ function WardList({
 function MatchList({
   matches,
   loading,
+  provinceNote,
   onPick,
 }: {
   matches: AreaMatch[] | null;
   loading: boolean;
+  provinceNote: string;
   onPick: (area: SelectedArea) => void;
 }) {
   if (!matches || (loading && matches.length === 0)) {
@@ -234,7 +264,7 @@ function MatchList({
             <button type="button" className={ROW} onClick={() => onPick(toSelectedArea(match))}>
               <span className="block font-medium">{match.ward_name ?? match.province_name}</span>
               <span className="block text-sm text-neutral-600">
-                {match.ward_name ? match.province_name : "Toàn tỉnh/thành"}
+                {match.ward_name ? match.province_name : provinceNote}
               </span>
             </button>
           </li>

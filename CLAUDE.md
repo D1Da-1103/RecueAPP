@@ -63,7 +63,7 @@ Next.js (App Router, TypeScript), Tailwind CSS, Supabase (Postgres, Auth, Storag
 - Bảng mới trong `public`: phải bật RLS, thu hồi quyền mặc định của `anon`/`authenticated` và cấp lại đúng phần cần; hàm mới phải `revoke execute ... from public, anon, authenticated`. Test trong `tests/db/permissions.test.ts` kiểm tra điều này.
 - Phường phục vụ của thẻ phải thuộc cùng tỉnh với thẻ (khóa ngoại ghép).
 - Khu vực: `supabase/seed/03_areas.sql` do `npm run build:areas` sinh ra, không sửa tay. Nguồn, đối chiếu và cách cập nhật ở `supabase/seed/AREAS_SOURCES.md`.
-- Tìm khu vực qua RPC `search_areas(p_query, p_limit)`; `kind` là `PROVINCE`, `WARD` hoặc `OLD_DISTRICT` (mỗi dòng một phường hiện hành, gom nhóm theo `old_district_name`). Khách chỉ gọi được 3 hàm: `search_areas`, `search_cards`, `get_public_card`.
+- Tìm khu vực qua RPC `search_areas(p_query, p_limit)`; `kind` là `PROVINCE`, `WARD` hoặc `OLD_DISTRICT` (mỗi dòng một phường hiện hành, gom nhóm theo `old_district_name`). Khách chỉ gọi được 3 hàm: `search_areas`, `search_cards`, `get_public_card`. Đối tác thêm `save_card`.
 - Migration đã áp lên Supabase thì không sửa lại, chỉ thêm file mới.
 - PGlite khóa ở bản 0.3.x vì chạy Postgres 17 như Supabase; không nâng cấp tùy tiện.
 
@@ -75,6 +75,15 @@ Next.js (App Router, TypeScript), Tailwind CSS, Supabase (Postgres, Auth, Storag
 - Hàm chỉ server gọi: `record_card_event` (qua `/api/card-events`), `submit_card_report` (server action). IP luôn qua `hashIp()` trong `src/lib/security/ip.ts`.
 - Ảnh thẻ nằm ở bucket công khai `card-images`, đường dẫn bắt đầu bằng `{card_id}/`.
 - `npm run build` cần kết nối được CSDL vì trang chủ được dựng sẵn.
+
+## Trang đối tác
+
+- Đường dẫn: `/dang-nhap`, `/dang-ky`, `/quen-mat-khau`, `/xac-nhan` (đích của link trong thư), `/doi-tac` (kho thẻ), `/doi-tac/the/moi`, `/doi-tac/the/[id]`, `/doi-tac/ho-so`, `/doi-tac/mat-khau`.
+- `src/proxy.ts` chỉ làm mới phiên và chuyển hướng sớm. Mỗi trang và mỗi action phải tự gọi `requireUser()`; quyền trên từng thẻ do RLS quyết định vì luôn dùng `createClient()` của người đăng nhập, không dùng admin client.
+- Lưu thẻ qua RPC `save_card` (một transaction, chạy bằng quyền người gọi). Kiểm tra form ở `parseCardForm`, thông báo lỗi là `FormState`, form dùng `useFormAction`.
+- Nội dung mỗi trang đối tác bọc trong `PartnerPage` (Suspense), nếu không Next.js báo lỗi khi dựng sẵn.
+- Ảnh: trình duyệt nén thành JPEG rồi tải thẳng lên Storage theo `{card_id}/{32 hex}.jpg`, sau đó mới ghi `card_images`. Tối đa 8 ảnh/thẻ, 2 MB/ảnh.
+- Trạng thái hiển thị của thẻ lấy từ `cardState()`: quá hạn là hết hạn ngay, không đợi cron.
 
 ## Webhook SePay
 

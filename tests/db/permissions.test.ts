@@ -27,7 +27,7 @@ describe("cấu hình chung", () => {
     expect(tables.filter((t) => !t.relrowsecurity)).toEqual([]);
   });
 
-  test("khách và đối tác chỉ gọi được các hàm đọc công khai", async () => {
+  test("khách chỉ gọi được các hàm đọc công khai, đối tác thêm save_card", async () => {
     const callable = await sql(
       `select p.proname, r.rolname from pg_proc p, pg_roles r
        where p.pronamespace = 'public'::regnamespace
@@ -35,12 +35,15 @@ describe("cấu hình chung", () => {
          and has_function_privilege(r.oid, p.oid, 'execute')
        order by p.proname, r.rolname`,
     );
-    expect(callable).toEqual(
-      ["get_public_card", "search_areas", "search_cards"].flatMap((proname) => [
-        { proname, rolname: "anon" },
-        { proname, rolname: "authenticated" },
-      ]),
-    );
+    expect(callable).toEqual([
+      { proname: "get_public_card", rolname: "anon" },
+      { proname: "get_public_card", rolname: "authenticated" },
+      { proname: "save_card", rolname: "authenticated" },
+      { proname: "search_areas", rolname: "anon" },
+      { proname: "search_areas", rolname: "authenticated" },
+      { proname: "search_cards", rolname: "anon" },
+      { proname: "search_cards", rolname: "authenticated" },
+    ]);
   });
 
   test("khách không có quyền ghi vào bất kỳ bảng nào", async () => {

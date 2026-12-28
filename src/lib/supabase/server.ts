@@ -25,8 +25,8 @@ export async function createClient() {
               cookieStore.set(name, value, options),
             );
           } catch {
-            // Server Component không được ghi cookie. Việc làm mới phiên sẽ do
-            // src/proxy.ts đảm nhận khi có chức năng đăng nhập.
+            // Server Component không được ghi cookie. Việc làm mới phiên do
+            // src/proxy.ts đảm nhận.
           }
         },
       },

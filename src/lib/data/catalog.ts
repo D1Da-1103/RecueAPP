@@ -4,7 +4,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { AreaMatch, Province, SelectedArea, Ward } from "@/lib/areas/types";
 import { createPublicClient } from "@/lib/supabase/public";
 
-export type ServiceType = { slug: string; name: string };
+export type ServiceType = { id: number; slug: string; name: string };
 
 /** Admin sửa danh mục thì gọi revalidateTag("service-types"). */
 export async function getServiceTypes(): Promise<ServiceType[]> {
@@ -14,7 +14,7 @@ export async function getServiceTypes(): Promise<ServiceType[]> {
 
   const { data, error } = await createPublicClient()
     .from("service_types")
-    .select("slug, name")
+    .select("id, slug, name")
     .eq("is_active", true)
     .order("sort_order");
   if (error) throw new Error(`Không đọc được danh mục dịch vụ: ${error.message}`);
